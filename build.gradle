@@ -1,0 +1,15 @@
+// Convention plugins for the cluster's applications (Ai-router, git-agent, mcpsample,
+// ingest-watcher). The reusable libraries (mcp-api, mcpclient, mcpserver, rag-common) do NOT use
+// these, so each still builds from a lone clone. Apps include this build from their settings.gradle:
+//   pluginManagement { includeBuild '../build-logic' }
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+repositories {
+    gradlePluginPortal()
+}
+
+dependencies {
+    implementation 'com.diffplug.spotless:spotless-plugin-gradle:8.6.0'
+}

@@ -1,0 +1,87 @@
+// Shared build conventions for the cluster's Spring Boot applications:
+//   Java 21, Spotless (google-java-format, applied on every compile), PMD 7.3.0 with the shared
+//   ruleset, JUnit 5, and JaCoCo with a LINE + BRANCH gate wired into `check`.
+// Configure per app with:
+//   appConventions {
+//       coverageExcludes = ['**/MyApplication.class']
+//       coverageGate = false          // opt out of the gate (report still produced)
+//   }
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'pmd'
+    id 'com.diffplug.spotless'
+}
+
+def conventions = extensions.create('appConventions', AppConventionsExtension)
+conventions.coverageGate.convention(true)
+conventions.coverageMinimum.convention(0.95)
+conventions.coverageExcludes.convention([])
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+spotless {
+    java {
+        removeUnusedImports()
+        googleJavaFormat()
+    }
+}
+tasks.named('compileJava') { dependsOn 'spotlessApply' }
+
+pmd {
+    toolVersion   = '7.3.0'
+    consoleOutput = true
+    ruleSets      = []
+    ruleSetConfig = resources.text.fromString(
+        AppConventionsExtension.getResourceAsStream('/lantz-pmd-ruleset.xml').text)
+}
+tasks.named('pmdTest') { enabled = false }
+tasks.named('pmdMain') { mustRunAfter 'test' }
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy 'jacocoTestReport'
+}
+
+// Evaluated lazily (when the task runs), so an app's appConventions block is already applied.
+def coveredClasses = { task ->
+    task.classDirectories.setFrom(files({
+        sourceSets.main.output.classesDirs.collect {
+            fileTree(dir: it, excludes: conventions.coverageExcludes.get())
+        }
+    }))
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    reports {
+        xml.required  = true
+        html.required = true
+    }
+    coveredClasses(it)
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    coveredClasses(it)
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = conventions.coverageMinimum.get()   // read when the task is realized
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = conventions.coverageMinimum.get()   // read when the task is realized
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn conventions.coverageGate.map { it ? ['jacocoTestCoverageVerification'] : [] }
+}

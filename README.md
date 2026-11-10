@@ -1,0 +1,59 @@
+# build-logic
+
+Gradle convention plugin `lantz.app-conventions`, shared by the cluster's applications: Ai-router,
+git-agent, mcpsample, ingest-watcher, Spock and mealie-helper. It is a Gradle *included build*, not
+a published artifact: each app pulls it in from its `settings.gradle`.
+
+The reusable libraries (mcp-api, mcpclient, mcpserver, rag-common, cloud-chat, frontend-protocols)
+deliberately do **not** use it, so each one still builds from a lone clone.
+
+## What applying it gives an app
+
+| Area | Convention |
+|---|---|
+| Java | `java` plugin, source/target 21 |
+| Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
+| PMD | 7.3.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
+| Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
+| Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
+
+## Using it
+
+```groovy
+// settings.gradle
+pluginManagement {
+    includeBuild '../build-logic'
+}
+
+// build.gradle
+plugins {
+    id 'org.springframework.boot' version '3.5.16'
+    id 'lantz.app-conventions'
+}
+
+appConventions {
+    coverageExcludes = ['**/MyApplication.class']   // class-file patterns left out of coverage
+    // coverageMinimum = 0.95                        // LINE and BRANCH (default 0.95)
+    // coverageGate = false                          // keep the report, drop the gate from check
+}
+```
+
+The coverage class directories are resolved lazily, when the JaCoCo tasks run, so the
+`appConventions` block can come anywhere in the app's build file.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `src/main/groovy/lantz.app-conventions.gradle` | The precompiled script plugin |
+| `src/main/groovy/AppConventionsExtension.groovy` | The `appConventions { }` extension: `coverageGate`, `coverageMinimum`, `coverageExcludes` |
+| `src/main/resources/lantz-pmd-ruleset.xml` | The PMD ruleset every app is checked against |
+| `build.gradle` | `groovy-gradle-plugin`; depends on the Spotless Gradle plugin (8.6.0) |
+
+## Changing it
+
+A change here affects every app, so check them all through the umbrella build:
+
+```bash
+cd ~/git/ai/cluster-build && ./gradlew checkAll
+```

@@ -1,0 +1,77 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "",
+  "generatedAt": "2026-11-09T20:58:31.051Z",
+  "files": {
+    "build.gradle": {
+      "filePath": "build.gradle",
+      "contentHash": "194c574caa0cf63e5e19c362b42d5096bd7c6d2d791df63a4b56abe7af6b5c90",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": false
+    },
+    "gradlew": {
+      "filePath": "gradlew",
+      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 249,
+      "hasStructuralAnalysis": false
+    },
+    "gradlew.bat": {
+      "filePath": "gradlew.bat",
+      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 94,
+      "hasStructuralAnalysis": false
+    },
+    "settings.gradle": {
+      "filePath": "settings.gradle",
+      "contentHash": "0358e141b48fe910349878b3fc456e25bb1b0eaaa57b4ef04475f5e7cd926181",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "src/main/groovy/AppConventionsExtension.groovy": {
+      "filePath": "src/main/groovy/AppConventionsExtension.groovy",
+      "contentHash": "7d3aab1ec0c20d010992e425a688b74753e4c0e8d1466e6444c3e0ce9b278de8",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 13,
+      "hasStructuralAnalysis": false
+    },
+    "src/main/groovy/lantz.app-conventions.gradle": {
+      "filePath": "src/main/groovy/lantz.app-conventions.gradle",
+      "contentHash": "5ff618615f3d575af57ea9f002d67ca5f08804ea697977c244710925dac12be1",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 88,
+      "hasStructuralAnalysis": false
+    },
+    "src/main/resources/lantz-pmd-ruleset.xml": {
+      "filePath": "src/main/resources/lantz-pmd-ruleset.xml",
+      "contentHash": "2e059a9bc3491115e3f4414d29c9e585bb754d1df176634944aa370f46ab9498",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 94,
+      "hasStructuralAnalysis": false
+    }
+  }
+}
