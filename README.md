@@ -13,7 +13,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 |---|---|
 | Java | `java` plugin, source/target 21 |
 | Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
-| PMD | 7.3.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
+| PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
 | Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
 
@@ -48,7 +48,7 @@ The coverage class directories are resolved lazily, when the JaCoCo tasks run, s
 | `src/main/groovy/lantz.app-conventions.gradle` | The precompiled script plugin |
 | `src/main/groovy/AppConventionsExtension.groovy` | The `appConventions { }` extension: `coverageGate`, `coverageMinimum`, `coverageExcludes` |
 | `src/main/resources/lantz-pmd-ruleset.xml` | The PMD ruleset every app is checked against |
-| `build.gradle` | `groovy-gradle-plugin`; depends on the Spotless Gradle plugin (8.6.0) |
+| `build.gradle` | `groovy-gradle-plugin`; depends on the Spotless Gradle plugin (8.10.4) |
 
 ## Changing it
 
