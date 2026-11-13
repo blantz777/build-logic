@@ -11,7 +11,8 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 
 | Area | Convention |
 |---|---|
-| Java | `java` plugin, source/target 21 |
+| Java | `java` plugin, source/target 27 |
+| Jackson | `jackson-bom.version` 2.21.8, overriding Spring Boot 3.5.16's 2.21.4 (2026-10 DoS advisories); keep it equal to the libraries' `jacksonVersion` |
 | Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
 | PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |

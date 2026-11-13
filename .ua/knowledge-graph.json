@@ -6,6 +6,7 @@
       "batch",
       "gradle",
       "groovy",
+      "markdown",
       "xml"
     ],
     "frameworks": [
@@ -15,26 +16,11 @@
       "JaCoCo",
       "JUnit"
     ],
-    "description": "Gradle included build providing the lantz.app-conventions precompiled script plugin for the cluster Spring Boot apps: Java 21, Spotless google-java-format, PMD 7.3.0 with a shared ruleset, JUnit 5, and a JaCoCo LINE+BRANCH coverage gate wired into check.",
-    "analyzedAt": "2026-11-09T20:58:30.851Z",
-    "gitCommitHash": ""
+    "description": "Gradle included build providing the lantz.app-conventions precompiled script plugin for the cluster Spring Boot apps: Java 27, Spotless google-java-format, PMD 7.29.0 with a shared ruleset, JUnit 5, a Jackson 2.21.8 BOM pin, and a JaCoCo LINE+BRANCH coverage gate wired into check.",
+    "analyzedAt": "2026-11-13T19:38:13Z",
+    "gitCommitHash": "75f7b84f86a398a7d538561a4b895fa7ee7667b7"
   },
   "nodes": [
-    {
-      "id": "config:build.gradle",
-      "type": "config",
-      "name": "build.gradle",
-      "filePath": "build.gradle",
-      "summary": "Build script for the build-logic included build: applies groovy-gradle-plugin so src/main/groovy/*.gradle files compile into precompiled script plugins, and adds the Spotless Gradle plugin 8.6.0 as an implementation dependency from the Gradle Plugin Portal.",
-      "tags": [
-        "build-system",
-        "gradle",
-        "plugin-development",
-        "configuration"
-      ],
-      "complexity": "simple",
-      "languageNotes": "groovy-gradle-plugin turns each src/main/groovy/<id>.gradle file into a plugin with that id; dependencies here become the plugin's classpath, which is why Spotless is declared as implementation."
-    },
     {
       "id": "config:settings.gradle",
       "type": "config",
@@ -48,34 +34,6 @@
         "settings"
       ],
       "complexity": "simple"
-    },
-    {
-      "id": "file:gradlew.bat",
-      "type": "file",
-      "name": "gradlew.bat",
-      "filePath": "gradlew.bat",
-      "summary": "Standard Gradle wrapper launcher for Windows that locates Java and runs the pinned Gradle distribution.",
-      "tags": [
-        "build-system",
-        "gradle-wrapper",
-        "script",
-        "generated"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:gradlew",
-      "type": "file",
-      "name": "gradlew",
-      "filePath": "gradlew",
-      "summary": "Standard POSIX Gradle wrapper script that bootstraps the pinned Gradle version used to build the convention plugin.",
-      "tags": [
-        "build-system",
-        "gradle-wrapper",
-        "entry-point",
-        "generated"
-      ],
-      "complexity": "moderate"
     },
     {
       "id": "file:src/main/groovy/AppConventionsExtension.groovy",
@@ -112,33 +70,92 @@
       "complexity": "simple"
     },
     {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Documents the lantz.app-conventions Gradle convention plugin: which cluster apps include it, what it configures (Java 27, the Jackson 2.21.8 BOM override, Spotless, PMD 7.29.0, JUnit, JaCoCo coverage gate), how to apply and tune it via the appConventions block, and how to verify changes through the cluster-build umbrella.",
+      "tags": [
+        "documentation",
+        "entry-point",
+        "build-system",
+        "overview"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:build.gradle",
+      "type": "config",
+      "name": "build.gradle",
+      "filePath": "build.gradle",
+      "summary": "Build script for the build-logic included build, applying groovy-gradle-plugin so Groovy precompiled script plugins compile, and adding the Spotless Gradle plugin 8.10.4 as an implementation dependency from the Gradle Plugin Portal.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "gradle",
+        "plugin"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "filePath": "gradlew.bat",
+      "summary": "Standard Windows Gradle wrapper launcher that locates java via JAVA_HOME or PATH and runs the Gradle wrapper jar with the given arguments.",
+      "tags": [
+        "script",
+        "build-system",
+        "gradle-wrapper",
+        "windows",
+        "generated"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Batch control flow uses :label targets (findJavaFromJavaHome, execute, exitWithErrorLevel) reached via goto."
+    },
+    {
+      "id": "file:gradlew",
+      "type": "file",
+      "name": "gradlew",
+      "filePath": "gradlew",
+      "summary": "Standard POSIX shell Gradle wrapper launcher that resolves the app home through symlinks, finds java, applies JVM options and executes the Gradle wrapper jar.",
+      "tags": [
+        "script",
+        "build-system",
+        "gradle-wrapper",
+        "shell",
+        "generated"
+      ],
+      "complexity": "moderate"
+    },
+    {
       "id": "config:src/main/groovy/lantz.app-conventions.gradle",
       "type": "config",
       "name": "lantz.app-conventions.gradle",
       "filePath": "src/main/groovy/lantz.app-conventions.gradle",
-      "summary": "The lantz.app-conventions precompiled script plugin: applies java/jacoco/pmd/spotless, sets Java 21, runs spotlessApply before compileJava, configures PMD 7.3.0 with the bundled ruleset (pmdTest disabled), JUnit Platform tests, and a lazily-evaluated JaCoCo LINE+BRANCH coverage gate (default 0.95) wired into check unless coverageGate is false.",
+      "summary": "Precompiled script plugin shared by the cluster's Spring Boot apps: sets Java 27, pins jackson-bom to 2.21.8 for the 2026-10 Jackson DoS advisories, runs Spotless google-java-format before compileJava, configures PMD 7.29.0 with the bundled ruleset, uses JUnit Platform, and wires a lazily-configured JaCoCo LINE+BRANCH coverage gate into check driven by the appConventions extension.",
       "tags": [
-        "gradle-plugin",
-        "entry-point",
-        "build-conventions",
+        "build-system",
+        "configuration",
+        "convention-plugin",
         "code-quality",
-        "coverage"
+        "test-coverage"
       ],
       "complexity": "moderate",
-      "languageNotes": "Uses lazy Provider APIs (conventions.coverageGate.map, files({...}) closures) so values from the consumer's appConventions block are read at task execution, not plugin application."
+      "languageNotes": "Uses Gradle lazy APIs: extension properties with convention() defaults, files({...}) closures for class directories, and Provider.map on coverageGate so per-app settings apply regardless of block order."
     },
     {
       "id": "config:src/main/resources/lantz-pmd-ruleset.xml",
       "type": "config",
       "name": "lantz-pmd-ruleset.xml",
       "filePath": "src/main/resources/lantz-pmd-ruleset.xml",
-      "summary": "Shared PMD 7 ruleset enabling all Java categories (bestpractices, codestyle, design, errorprone, multithreading, performance, security) with a curated list of excluded rules and Spring/JUnit-aware suppressions; bundled on the plugin classpath.",
+      "summary": "Shared PMD ruleset bundled into the plugin, enabling the Java bestpractices, codestyle, design, errorprone, multithreading, performance and security categories with selected rule exclusions and tuned properties (e.g. InstantiableUtilityClass, TooManyStaticImports, UnusedPrivateMethod).",
       "tags": [
+        "configuration",
         "code-quality",
         "static-analysis",
         "pmd",
-        "configuration",
-        "ruleset"
+        "linting"
       ],
       "complexity": "moderate"
     }
@@ -150,6 +167,48 @@
       "type": "configures",
       "direction": "forward",
       "weight": 0.6
+    },
+    {
+      "source": "file:src/main/groovy/AppConventionsExtension.groovy",
+      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/groovy/AppConventionsExtension.groovy",
+      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:src/main/groovy/lantz.app-conventions.gradle",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/groovy/AppConventionsExtension.groovy",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:src/main/resources/lantz-pmd-ruleset.xml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:build.gradle",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
     },
     {
       "source": "config:build.gradle",
@@ -168,30 +227,9 @@
     {
       "source": "file:gradlew.bat",
       "target": "file:gradlew",
-      "type": "similar_to",
+      "type": "related",
       "direction": "forward",
       "weight": 0.5
-    },
-    {
-      "source": "file:src/main/groovy/AppConventionsExtension.groovy",
-      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/groovy/AppConventionsExtension.groovy",
-      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "config:src/main/groovy/lantz.app-conventions.gradle",
-      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
     },
     {
       "source": "config:src/main/groovy/lantz.app-conventions.gradle",
@@ -202,15 +240,22 @@
     },
     {
       "source": "config:src/main/groovy/lantz.app-conventions.gradle",
-      "target": "config:src/main/resources/lantz-pmd-ruleset.xml",
-      "type": "reads_from",
+      "target": "class:src/main/groovy/AppConventionsExtension.groovy:AppConventionsExtension",
+      "type": "depends_on",
       "direction": "forward",
-      "weight": 0.5
+      "weight": 0.6
     },
     {
-      "source": "file:gradlew",
-      "target": "config:settings.gradle",
+      "source": "config:src/main/groovy/lantz.app-conventions.gradle",
+      "target": "config:src/main/resources/lantz-pmd-ruleset.xml",
       "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:src/main/resources/lantz-pmd-ruleset.xml",
+      "target": "config:src/main/groovy/lantz.app-conventions.gradle",
+      "type": "configures",
       "direction": "forward",
       "weight": 0.6
     }
@@ -219,12 +264,13 @@
     {
       "id": "layer:plugin-build",
       "name": "Plugin Build",
-      "description": "Gradle settings, build script and wrapper launchers that compile the precompiled script plugin and put Spotless on its classpath.",
+      "description": "Project README, Gradle settings, build script and wrapper launchers that compile the precompiled script plugin and put Spotless on its classpath.",
       "nodeIds": [
         "config:settings.gradle",
         "config:build.gradle",
         "file:gradlew",
-        "file:gradlew.bat"
+        "file:gradlew.bat",
+        "document:README.md"
       ]
     },
     {
@@ -240,7 +286,15 @@
   ],
   "tour": [
     {
-      "order": 1,
+      "title": "What build-logic Provides",
+      "description": "The README explains which cluster apps include the lantz.app-conventions plugin, what it configures, how each app tunes it through the appConventions block, and how to verify changes through the cluster-build umbrella.",
+      "nodeIds": [
+        "document:README.md"
+      ],
+      "order": 1
+    },
+    {
+      "order": 2,
       "title": "How build-logic Is Built",
       "description": "build.gradle applies groovy-gradle-plugin, which turns every src/main/groovy/*.gradle file into a plugin, and adds the Spotless plugin to the classpath; apps consume it with pluginManagement { includeBuild '../build-logic' }.",
       "nodeIds": [
@@ -250,15 +304,15 @@
       "languageLesson": "Precompiled script plugins: the file name lantz.app-conventions.gradle becomes the plugin id applied with plugins { id 'lantz.app-conventions' }."
     },
     {
-      "order": 2,
+      "order": 3,
       "title": "The Convention Plugin",
-      "description": "lantz.app-conventions.gradle applies java, jacoco, pmd and spotless, pins Java 21, runs spotlessApply before compile, uses JUnit Platform, and wires a JaCoCo LINE+BRANCH coverage gate into check.",
+      "description": "lantz.app-conventions.gradle applies java, jacoco, pmd and spotless, pins Java 27, overrides the Jackson BOM to 2.21.8, runs spotlessApply before compile, uses JUnit Platform with PMD 7.29.0, and wires a JaCoCo LINE+BRANCH coverage gate into check.",
       "nodeIds": [
         "config:src/main/groovy/lantz.app-conventions.gradle"
       ]
     },
     {
-      "order": 3,
+      "order": 4,
       "title": "Per-App Knobs",
       "description": "AppConventionsExtension defines the appConventions block (coverageGate, coverageMinimum, coverageExcludes); the plugin sets defaults with convention() and reads values lazily so each app's overrides apply.",
       "nodeIds": [
@@ -268,7 +322,7 @@
       "languageLesson": "Gradle managed types: abstract Property getters are implemented by Gradle; .convention() supplies a default that a consumer's assignment overrides."
     },
     {
-      "order": 4,
+      "order": 5,
       "title": "Shared PMD Ruleset",
       "description": "lantz-pmd-ruleset.xml is loaded from the plugin classpath via getResourceAsStream, so every app gets the same PMD 7 rules and exclusions without copying the file.",
       "nodeIds": [
@@ -276,7 +330,7 @@
       ]
     },
     {
-      "order": 5,
+      "order": 6,
       "title": "Gradle Wrapper",
       "description": "gradlew and gradlew.bat are the standard wrapper launchers for building the plugin standalone.",
       "nodeIds": [
