@@ -6,3 +6,6 @@ build/
 .ua/diff-overlay.json
 .ua/tmp/
 .ua/.trash-*/
+
+# IntelliJ project files
+.idea/
