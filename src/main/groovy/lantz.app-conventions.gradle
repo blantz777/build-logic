@@ -112,3 +112,54 @@ repositories {
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
+
+// What the running service reports at /actuator/info: Spring Boot's META-INF/build-info.properties
+// (name, version, build time) and a git.properties (branch, commit, commit time, dirty), written
+// fresh for every boot jar and packed only into it (BOOT-INF/classes). Kept out of the normal
+// resources so the build time doesn't make every test task rerun.
+def appInfoDir = layout.buildDirectory.dir('app-info')
+def appInfoRepo = project.projectDir
+def appInfoName = project.name
+def appInfoGroup = providers.provider { project.group.toString() }
+def appInfoVersion = providers.provider { project.version.toString() }
+def appInfo = tasks.register('appInfo') {
+    description = 'Writes build-info.properties and git.properties for the boot jar (/actuator/info)'
+    outputs.dir(appInfoDir)
+    outputs.upToDateWhen { false }
+    def group = appInfoGroup
+    def version = appInfoVersion
+    doLast {
+        def git = { List<String> args ->
+            try {
+                def p = (['git', '-C', appInfoRepo.path] + args).execute()
+                def out = p.text.trim()
+                p.waitFor() == 0 ? out : ''
+            } catch (IOException ignored) {
+                ''
+            }
+        }
+        def dir = appInfoDir.get().asFile
+        new File(dir, 'META-INF').mkdirs()
+        def build = new Properties()
+        build['build.group'] = group.get()
+        build['build.artifact'] = appInfoName
+        build['build.name'] = appInfoName
+        build['build.version'] = version.get()
+        build['build.time'] = java.time.Instant.now().toString()
+        new File(dir, 'META-INF/build-info.properties').withWriter('UTF-8') { build.store(it, null) }
+        def commit = git(['rev-parse', 'HEAD'])
+        def gitInfo = new Properties()
+        gitInfo['git.branch'] = git(['rev-parse', '--abbrev-ref', 'HEAD']) ?: 'unknown'
+        gitInfo['git.commit.id'] = commit ?: 'unknown'
+        gitInfo['git.commit.id.abbrev'] = commit ? commit.take(7) : 'unknown'
+        gitInfo['git.commit.time'] = git(['log', '-1', '--format=%cd', '--date=format:%Y-%m-%dT%H:%M:%S%z'])
+        gitInfo['git.dirty'] = (!git(['status', '--porcelain', '--untracked-files=no']).isEmpty()).toString()
+        new File(dir, 'git.properties').withWriter('UTF-8') { gitInfo.store(it, null) }
+    }
+}
+plugins.withId('org.springframework.boot') {
+    tasks.named('bootJar', Jar) {
+        dependsOn appInfo
+        from(appInfoDir) { into 'BOOT-INF/classes' }
+    }
+}

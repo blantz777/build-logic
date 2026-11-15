@@ -17,6 +17,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
 | Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
+| Version info | `appInfo` writes `META-INF/build-info.properties` (name, version, build time) and `git.properties` (branch, commit, commit time, dirty) into the boot jar only, so `/actuator/info` reports what's running without making tests rerun; the router's dashboard shows it |
 
 ## Using it
 
