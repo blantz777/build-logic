@@ -1,0 +1,57 @@
+// The React frontend of an app (Spock, mealie-helper): frontend/ is built by npm into
+// build/frontend/static, packed into the jar and served at "/". Node and npm are downloaded by the
+// Gradle Node plugin (a pinned version, cached under ~/.gradle), so a build never depends on nvm,
+// PATH or which shell started the Gradle daemon. -PskipFrontend builds the jar without it (API only).
+//   plugins { id 'lantz.frontend-conventions' }
+import com.github.gradle.node.npm.task.NpmTask
+
+plugins {
+    id 'java'
+    id 'com.github.node-gradle.node'
+}
+
+// Node's current LTS line. Bump deliberately; package-lock.json files were written with npm 11.
+def nodeVersion = '26.13.1'
+def frontendDir = file('frontend')
+def skipFrontend = providers.gradleProperty('skipFrontend').isPresent()
+
+node {
+    version = nodeVersion
+    download = true
+    nodeProjectDir = frontendDir
+    npmInstallCommand = 'ci'
+    // One shared copy per Node version for every repo and CI copy, not one per project.
+    workDir = file("${gradle.gradleUserHomeDir}/nodejs")
+    npmWorkDir = file("${gradle.gradleUserHomeDir}/npm")
+}
+
+tasks.named('npmInstall') {
+    description = 'Installs the frontend dependencies (npm ci with the pinned Node)'
+    onlyIf { !skipFrontend }
+}
+
+tasks.register('npmTest', NpmTask) {
+    group = 'verification'
+    description = 'Runs the frontend unit tests with their coverage gate (vitest)'
+    dependsOn 'npmInstall'
+    args = ['test']
+    onlyIf { !skipFrontend }
+}
+
+tasks.register('npmBuild', NpmTask) {
+    description = 'Builds the frontend into build/frontend/static'
+    dependsOn 'npmInstall'
+    args = ['run', 'build']
+    inputs.dir(new File(frontendDir, 'src'))
+    inputs.files(
+        new File(frontendDir, 'index.html'),
+        new File(frontendDir, 'package.json'),
+        new File(frontendDir, 'package-lock.json'))
+    inputs.files(fileTree(frontendDir) { include 'vite.config.*', 'public/**' })
+    outputs.dir(layout.buildDirectory.dir('frontend/static'))
+    onlyIf { !skipFrontend }
+}
+
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('frontend'))
+tasks.named('processResources') { dependsOn 'npmBuild' }
+tasks.named('check') { dependsOn 'npmTest' }

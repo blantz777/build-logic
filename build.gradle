@@ -12,4 +12,7 @@ repositories {
 
 dependencies {
     implementation 'com.diffplug.spotless:spotless-plugin-gradle:8.10.4'
+    // Node for the apps' frontends (lantz.frontend-conventions): downloads a pinned Node, so builds
+    // don't depend on nvm or PATH.
+    implementation 'com.github.node-gradle:gradle-node-plugin:7.1.0'
 }
