@@ -13,6 +13,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 |---|---|
 | Java | `java` plugin, source/target 27 |
 | Jackson | `jackson-bom.version` 2.21.8, overriding Spring Boot 3.5.16's 2.21.4 (2026-10 DoS advisories); keep it equal to the libraries' `jacksonVersion` |
+| Tomcat | `tomcat.version` 10.1.62, overriding Spring Boot 3.5.16's 10.1.55 (eleven 2026 Tomcat advisories, cluster-build#8); drop it once Boot manages 10.1.62 or later |
 | Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
 | PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
