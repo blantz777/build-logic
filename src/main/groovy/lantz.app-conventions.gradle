@@ -1,6 +1,7 @@
 // Shared build conventions for the cluster's Spring Boot applications:
 //   Java 27, Spotless (google-java-format, applied on every compile), PMD 7.29.0 with the shared
-//   ruleset, JUnit 5, and JaCoCo with a LINE + BRANCH gate wired into `check`.
+//   ruleset, JUnit 5, JaCoCo with a LINE + BRANCH gate wired into `check`, and OWASP
+//   dependency-check (`dependencyCheckAnalyze`, opt-in).
 // Configure per app with:
 //   appConventions {
 //       coverageExcludes = ['**/MyApplication.class']
@@ -11,6 +12,18 @@ plugins {
     id 'jacoco'
     id 'pmd'
     id 'com.diffplug.spotless'
+    id 'org.owasp.dependencycheck'
+}
+
+// OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
+// (the NVD update is slow and a new CVE appears without a commit); the nightly scan runs it. The NVD
+// key comes from ~/.gradle/gradle.properties (nvd.api.key).
+dependencyCheck {
+    autoUpdate = true
+    nvd.apiKey = project.findProperty('nvd.api.key') ?: ''
+    failBuildOnCVSS = 7
+    outputDirectory = 'build/reports/dependency-check'
+    formats = ['HTML', 'JSON']
 }
 
 // Jackson 2.21.8 instead of Spring Boot 3.5.16's managed 2.21.4, which is affected by the jackson-core

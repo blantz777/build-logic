@@ -15,4 +15,6 @@ dependencies {
     // Node for the apps' frontends (lantz.frontend-conventions): downloads a pinned Node, so builds
     // don't depend on nvm or PATH.
     implementation 'com.github.node-gradle:gradle-node-plugin:7.1.0'
+    // OWASP dependency-check for every app (cluster-build#8); the libraries keep their own copy.
+    implementation 'org.owasp:dependency-check-gradle:12.1.3'
 }
