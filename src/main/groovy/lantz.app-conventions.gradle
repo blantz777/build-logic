@@ -18,8 +18,17 @@ plugins {
 // OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
 // (the NVD update is slow and a new CVE appears without a commit); the nightly scan runs it. The NVD
 // key comes from ~/.gradle/gradle.properties (nvd.api.key).
+// Known false positives (src/main/resources/dependency-check-suppressions.xml), written out where
+// the scan can read them.
+def dependencyCheckSuppressions =
+    new File(project.layout.buildDirectory.get().asFile, 'lantz/dependency-check-suppressions.xml')
+dependencyCheckSuppressions.parentFile.mkdirs()
+dependencyCheckSuppressions.text =
+    AppConventionsExtension.getResourceAsStream('/dependency-check-suppressions.xml').text
+
 dependencyCheck {
     autoUpdate = true
+    suppressionFile = dependencyCheckSuppressions.path
     nvd.apiKey = project.findProperty('nvd.api.key') ?: ''
     failBuildOnCVSS = 7
     outputDirectory = 'build/reports/dependency-check'
