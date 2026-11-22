@@ -12,7 +12,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | Area | Convention |
 |---|---|
 | Java | `java` plugin, source/target 27 |
-| Version overrides | Set by the app's Spring Boot line. **Boot 4.2.0:** `tomcat.version` 11.0.29 over Boot's 11.0.27 (the 2026-11-13 Tomcat 11.0.29 security fixes, cluster-build#8; dependency-check doesn't flag 11.0.27 yet, so drop it only once Boot manages 11.0.29+); nothing else — Boot 4.2 already manages Jackson 2 2.21.8 (`jackson-2-bom`, equal to the libraries' `jacksonVersion`) and Log4j 2.26.1. **Boot 3.5.x** (transition only; delete that branch once every app is on Boot 4): `jackson-bom.version` 2.21.8, `tomcat.version` 10.1.62, `log4j2.version` 2.26.1 |
+| Version overrides | For the apps' Spring Boot 4.2.0 (every app since 2026-11-21; the Boot 3.5 pins are gone): `tomcat.version` 11.0.29 over Boot's 11.0.27 (the 2026-11-13 Tomcat 11.0.29 security fixes, cluster-build#8; dependency-check doesn't flag 11.0.27 yet, so drop it only once Boot manages 11.0.29+); nothing else — Boot 4.2 already manages Jackson 2 2.21.8 (`jackson-2-bom`, equal to the libraries' `jacksonVersion`) and Log4j 2.26.1. |
 | Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
 | PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
@@ -70,7 +70,10 @@ supports this (`spring-boot-jackson2`, deprecated but present):
 
 Other Boot 4 changes the apps meet: `spring-boot-starter-web` → `spring-boot-starter-webmvc`;
 `@MockBean`/`@SpyBean` → `@MockitoBean`/`@MockitoSpyBean`; `@AutoConfigureMockMvc` and the web test
-slices need `spring-boot-starter-webmvc-test` (others: `spring-boot-starter-<module>-test`); JUnit 6
+slices need `spring-boot-starter-webmvc-test` (others: `spring-boot-starter-<module>-test`);
+`TestRestTemplate` is deprecated for removal, so `@SpringBootTest(webEnvironment = RANDOM_PORT)` tests
+use Spring's `RestTestClient` with `@AutoConfigureRestTestClient` (also in
+`spring-boot-starter-webmvc-test`); JUnit 6
 (a pinned `junit-platform-launcher` must be 6.x); Logback 1.6; Spring's `SseEmitter` now writes
 `data: ` (with a space) and still `event:`.
 
