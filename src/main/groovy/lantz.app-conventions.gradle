@@ -48,6 +48,11 @@ ext['jackson-bom.version'] = '2.21.8'
 // last of them fixed in 10.1.62; cluster-build#8). Drop this once Boot manages 10.1.62 or later.
 ext['tomcat.version'] = '10.1.62'
 
+// Log4j 2.26.1 instead of Spring Boot 3.5.16's managed 2.24.3 (only log4j-api, through the
+// log4j-to-slf4j bridge), which is affected by CVE-2026-34479 (CVSS 7.5; cluster-build#8). Drop
+// this once Boot manages a fixed version.
+ext['log4j2.version'] = '2.26.1'
+
 def conventions = extensions.create('appConventions', AppConventionsExtension)
 conventions.coverageGate.convention(true)
 conventions.coverageMinimum.convention(0.95)
