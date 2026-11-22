@@ -24,6 +24,17 @@ dependencyCheck {
     failBuildOnCVSS = 7
     outputDirectory = 'build/reports/dependency-check'
     formats = ['HTML', 'JSON']
+    // Sonatype OSS Index needs an account now; without one every component fails the analysis.
+    // Set ossindex.username / ossindex.password in ~/.gradle/gradle.properties to turn it on.
+    analyzers {
+        // No .NET here: Ai-router's and ingest-watcher's native libraries fail the analysis.
+        assemblyEnabled = false
+        ossIndex {
+            enabled = project.hasProperty('ossindex.username')
+            username = project.findProperty('ossindex.username') ?: ''
+            password = project.findProperty('ossindex.password') ?: ''
+        }
+    }
 }
 
 // Jackson 2.21.8 instead of Spring Boot 3.5.16's managed 2.21.4, which is affected by the jackson-core
