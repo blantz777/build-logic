@@ -55,10 +55,12 @@ plugins.withId('org.springframework.boot') { bootPlugin ->
         ext['tomcat.version'] = '10.1.62'
         ext['log4j2.version'] = '2.26.1'
     } else {
-        // Tomcat 11.0.29 instead of Boot 4.2.0's managed 11.0.27 (2026-10-06), which predates the
-        // Tomcat fixes of 2026-11 (11.0.29 / 10.1.62: CVE-2026-65637 input validation,
-        // CVE-2026-68763 HTTP/2 leak and others; cluster-build#8). Drop this once Boot manages
-        // 11.0.29 or later.
+        // Tomcat 11.0.29 instead of Boot 4.2.0's managed 11.0.27, which lacks the 2026-11-13 fixes of
+        // 11.0.29 (CVE-2026-106012, CVE-2026-116561, CVE-2026-118436 and others; Tomcat's
+        // security-11 page; cluster-build#8). dependency-check did not flag 11.0.27 on 2026-11-21 (its
+        // NVD data lags), so a clean scan is no reason to drop this; drop it once Boot manages
+        // 11.0.29 or later. CVE-2026-133325 (11.0.28-11.0.29, cluster TLS-PSK only, not used by
+        // these apps) is fixed in 11.0.30, unreleased as of 2026-11-21.
         ext['tomcat.version'] = '11.0.29'
     }
 }
