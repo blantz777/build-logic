@@ -18,6 +18,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
 | Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
 | Version info | `appInfo` writes `META-INF/build-info.properties` (name, version, build time) and `git.properties` (branch, commit, commit time, dirty) into the boot jar only, so `/actuator/info` reports what's running without making tests rerun; the router's dashboard shows it |
+| Metrics | An app with `spring-boot-starter-actuator` also gets `micrometer-registry-prometheus` and a generated auto-configuration (`com.lantz.metrics.BuildInfoMetrics`, kept out of coverage and PMD) reporting `app_build_info{commit, dirty, built} = 1` from the files above. The app lists `prometheus` in `management.endpoints.web.exposure.include`; Prometheus on mini3 adds the `application` and `host` labels (cluster-build `ops/monitoring`, Ai-router#1) |
 
 ## lantz.frontend-conventions
 
