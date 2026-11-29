@@ -9,4 +9,10 @@ abstract class AppConventionsExtension {
     abstract Property<BigDecimal> getCoverageMinimum()
     /** Class-file patterns left out of coverage, e.g. '**' + '/MyApplication.class'. */
     abstract ListProperty<String> getCoverageExcludes()
+    /** Class names (globs) PIT leaves unmutated, e.g. 'com.lantz.app.BuildInfoMetrics' (default: '*Application' and the generated 'com.lantz.metrics.*'). */
+    abstract ListProperty<String> getMutationExcludes()
+    /** Test classes (globs) PIT doesn't run (default: '*LiveTest'); slow timing tests go here. */
+    abstract ListProperty<String> getMutationExcludedTests()
+    /** PIT worker threads (default 4). */
+    abstract Property<Integer> getMutationThreads()
 }

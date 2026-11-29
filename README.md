@@ -17,6 +17,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
 | Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
+| Mutation testing | PIT 1.30.2 (`info.solidsoft.pitest` 1.19.0, JUnit plugin 1.2.3, `STRONGER` mutators) on `com.lantz.*`: `./gradlew pitest` writes `build/reports/pitest` (`mutations.xml`, `index.html`). Never part of `check`; cluster-build#29's weekly job runs it. PIT's JVMs get the test task's `-D`/`--` flags (without ByteBuddy's experimental flag, Mockito fails on Java 27 under PIT only). Not mutated: `*Application`, the generated `com.lantz.metrics.*`, Lombok's `@Generated` members; not run: `*LiveTest`. Every run is full: PIT 1.30 moved incremental history to ArcMutate's commercial plugin. 2026-11-29 on defiant: mealie-helper 41 s, ingest-watcher 9 min, Ai-router 19 min |
 | Version info | `appInfo` writes `META-INF/build-info.properties` (name, version, build time) and `git.properties` (branch, commit, commit time, dirty) into the boot jar only, so `/actuator/info` reports what's running without making tests rerun; the router's dashboard shows it |
 | Metrics | An app with `spring-boot-starter-actuator` also gets `micrometer-registry-prometheus` and a generated auto-configuration (`com.lantz.metrics.BuildInfoMetrics`, and since phase G `ActuatorSpans`, which keeps /actuator requests out of the exported traces; both kept out of coverage and PMD) reporting `app_build_info{commit, dirty, built} = 1` from the files above. The app lists `prometheus` in `management.endpoints.web.exposure.include`; Prometheus on mini3 adds the `application` and `host` labels (cluster-build `ops/monitoring`, Ai-router#1) |
 | Traces | The same apps get Micrometer Tracing on OpenTelemetry with the OTLP exporter (`spring-boot-micrometer-tracing-opentelemetry`, `micrometer-tracing-bridge-otel`, `opentelemetry-exporter-otlp`; not Boot's OpenTelemetry starter, whose OTLP metrics registry would push to localhost). Spans go to Tempo on the Synology only where `management.opentelemetry.tracing.export.otlp.endpoint` is set: cluster-build's `config/cluster.properties` sets it and the sampling rate for every app that imports it. Log lines carry `[traceId-spanId]` (Ai-router#1 phase G) |
@@ -49,6 +50,9 @@ appConventions {
     coverageExcludes = ['**/MyApplication.class']   // class-file patterns left out of coverage
     // coverageMinimum = 0.95                        // LINE and BRANCH (default 0.95)
     // coverageGate = false                          // keep the report, drop the gate from check
+    // mutationExcludes = ['com.lantz.app.Glue']     // PIT: class names (globs) not mutated
+    // mutationExcludedTests = ['*LiveTest', '*TimingTest']  // PIT: tests not run (slow timing tests)
+    // mutationThreads = 4
 }
 ```
 
@@ -87,7 +91,7 @@ The coverage class directories are resolved lazily, when the JaCoCo tasks run, s
 | Path | What it is |
 |---|---|
 | `src/main/groovy/lantz.app-conventions.gradle` | The precompiled script plugin |
-| `src/main/groovy/AppConventionsExtension.groovy` | The `appConventions { }` extension: `coverageGate`, `coverageMinimum`, `coverageExcludes` |
+| `src/main/groovy/AppConventionsExtension.groovy` | The `appConventions { }` extension: `coverageGate`, `coverageMinimum`, `coverageExcludes`, `mutationExcludes`, `mutationExcludedTests`, `mutationThreads` |
 | `src/main/resources/lantz-pmd-ruleset.xml` | The PMD ruleset every app is checked against |
 | `build.gradle` | `groovy-gradle-plugin`; depends on the Spotless Gradle plugin (8.10.4) |
 

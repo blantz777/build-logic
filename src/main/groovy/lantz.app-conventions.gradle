@@ -6,13 +6,17 @@
 //   appConventions {
 //       coverageExcludes = ['**/MyApplication.class']
 //       coverageGate = false          // opt out of the gate (report still produced)
+//       mutationExcludes = ['com.lantz.app.BuildInfoMetrics']   // PIT: classes not mutated
+//       mutationExcludedTests = ['*LiveTest', '*SlowTimingTest'] // PIT: tests not run
 //   }
+// Mutation testing (cluster-build#29): `./gradlew pitest`, never part of `check`.
 plugins {
     id 'java'
     id 'jacoco'
     id 'pmd'
     id 'com.diffplug.spotless'
     id 'org.owasp.dependencycheck'
+    id 'info.solidsoft.pitest'
 }
 
 // OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
@@ -69,6 +73,10 @@ def conventions = extensions.create('appConventions', AppConventionsExtension)
 conventions.coverageGate.convention(true)
 conventions.coverageMinimum.convention(0.95)
 conventions.coverageExcludes.convention([])
+// The generated com.lantz.metrics classes (BuildInfoMetrics, ActuatorSpans) are this plugin's, not the app's.
+conventions.mutationExcludes.convention(['*Application', 'com.lantz.metrics.*'])
+conventions.mutationExcludedTests.convention(['*LiveTest'])
+conventions.mutationThreads.convention(4)
 
 java {
     sourceCompatibility = JavaVersion.VERSION_27
@@ -331,5 +339,30 @@ afterEvaluate {
         sourceSets.main.resources.srcDir(metricsTask.map { metricsRes.get() })
         tasks.named('pmdMain') { exclude 'com/lantz/metrics/**' }
         conventions.coverageExcludes.add('com/lantz/metrics/**')
+    }
+}
+
+// PIT mutation testing (cluster-build#29). `./gradlew pitest` writes build/reports/pitest
+// (mutations.xml for the weekly job's issue script, index.html to read); it is never part of
+// `check`. Measured 2026-11-29 on defiant: mealie-helper 41 s, ingest-watcher 9 min, Ai-router
+// 19 min (6,258 mutants). PIT's JVMs get the test task's own JVM arguments: without ByteBuddy's
+// experimental flag Mockito fails on Java 27 under PIT only. Every run is a full run: incremental
+// history moved to ArcMutate's commercial plugin (PIT 1.30 refuses historyInputLocation without it).
+// Lombok's @Generated members are never mutated (PIT's annotation filter).
+pitest {
+    pitestVersion = '1.30.2'
+    junit5PluginVersion = '1.2.3'
+    targetClasses = ['com.lantz.*']
+    excludedClasses = conventions.mutationExcludes
+    excludedTestClasses = conventions.mutationExcludedTests
+    threads = conventions.mutationThreads
+    mutators = ['STRONGER']
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    exportLineCoverage = true
+    // The test task's flags (-D and --), not JaCoCo's agent or the heap settings.
+    def testTask = tasks.named('test', Test)
+    jvmArgs = project.provider {
+        testTask.get().allJvmArgs.findAll { it.startsWith('-D') || it.startsWith('--') }
     }
 }
