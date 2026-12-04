@@ -15,4 +15,6 @@ abstract class AppConventionsExtension {
     abstract ListProperty<String> getMutationExcludedTests()
     /** PIT worker threads (default 4). */
     abstract Property<Integer> getMutationThreads()
+    /** ArchUnit rules (field names of the generated ArchitectureRulesTest) this app doesn't check (default none). */
+    abstract ListProperty<String> getArchRulesSkipped()
 }
