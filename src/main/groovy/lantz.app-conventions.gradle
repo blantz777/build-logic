@@ -93,9 +93,9 @@ java {
 
 // Error Prone (2026-12-03): bug patterns found while compiling. Its ERROR checks fail the build, and
 // so do the bug-prone WARNING checks promoted below; the rest print warnings. StringConcatToTextBlock
-// is style only. NullAway (null dereferences, with JSpecify's @Nullable) warns for now: making it an
-// error needs the apps' @Nullable annotations first. Not in tests' compiles. The libraries carry the
-// same block in their own build.gradle (they build without build-logic).
+// is style only. NullAway (null dereferences, with JSpecify's @Nullable) is an error too, since
+// 2026-12-04. Not in tests' compiles. The libraries carry the same block in their own build.gradle
+// (they build without build-logic).
 dependencies {
     errorprone 'com.google.errorprone:error_prone_core:2.53.0'
     errorprone 'com.uber.nullaway:nullaway:0.14.4'
@@ -114,7 +114,7 @@ tasks.withType(JavaCompile).configureEach {
         if (test) {
             disable('NullAway')
         } else {
-            warn('NullAway')
+            error('NullAway')
             option('NullAway:AnnotatedPackages', 'com.lantz')
         }
     }
