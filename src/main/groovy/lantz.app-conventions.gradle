@@ -17,6 +17,7 @@ plugins {
     id 'com.diffplug.spotless'
     id 'org.owasp.dependencycheck'
     id 'info.solidsoft.pitest'
+    id 'net.ltgt.errorprone'
 }
 
 // OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
@@ -81,6 +82,35 @@ conventions.mutationThreads.convention(4)
 java {
     sourceCompatibility = JavaVersion.VERSION_27
     targetCompatibility = JavaVersion.VERSION_27
+}
+
+// Error Prone (2026-12-03): bug patterns found while compiling. Its ERROR checks fail the build, and
+// so do the bug-prone WARNING checks promoted below; the rest print warnings. StringConcatToTextBlock
+// is style only. NullAway (null dereferences, with JSpecify's @Nullable) warns for now: making it an
+// error needs the apps' @Nullable annotations first. Not in tests' compiles. The libraries carry the
+// same block in their own build.gradle (they build without build-logic).
+dependencies {
+    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+    errorprone 'com.uber.nullaway:nullaway:0.14.4'
+    compileOnly 'org.jspecify:jspecify:1.0.1'
+    testCompileOnly 'org.jspecify:jspecify:1.0.1'
+}
+tasks.withType(JavaCompile).configureEach {
+    def test = name.toLowerCase().contains('test')
+    options.errorprone {
+        disableWarningsInGeneratedCode = true
+        excludedPaths = '.*/build/generated/.*'
+        disable('StringConcatToTextBlock')
+        error('DefaultCharset', 'StringCaseLocaleUsage', 'JavaTimeDefaultTimeZone',
+              'FutureReturnValueIgnored', 'EmptyCatch', 'UnusedVariable', 'DirectInvocationOnMock',
+              'IdentityHashMapUsage')
+        if (test) {
+            disable('NullAway')
+        } else {
+            warn('NullAway')
+            option('NullAway:AnnotatedPackages', 'com.lantz')
+        }
+    }
 }
 
 spotless {
