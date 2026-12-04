@@ -21,4 +21,6 @@ dependencies {
     implementation 'info.solidsoft.gradle.pitest:gradle-pitest-plugin:1.19.0'
     // Error Prone and NullAway at compile time for every app (cluster-build#35 follow-up, 2026-12-03).
     implementation 'net.ltgt.gradle:gradle-errorprone-plugin:5.2.0'
+    // Dependency Analysis (2026-12-03): unused, misdeclared and transitively used dependencies.
+    implementation 'com.autonomousapps:dependency-analysis-gradle-plugin:3.21.0'
 }

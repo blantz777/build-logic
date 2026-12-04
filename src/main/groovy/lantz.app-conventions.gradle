@@ -1,7 +1,8 @@
 // Shared build conventions for the cluster's Spring Boot applications:
 //   Java 27, Spotless (google-java-format, applied on every compile), PMD 7.29.0 with the shared
 //   ruleset, JUnit 5, JaCoCo with a LINE + BRANCH gate wired into `check`, and OWASP
-//   dependency-check (`dependencyCheckAnalyze`, opt-in).
+//   dependency-check (`dependencyCheckAnalyze`, opt-in), Error Prone + NullAway, ArchUnit rules and
+//   Dependency Analysis (`buildHealth`, in `check`).
 // Configure per app with:
 //   appConventions {
 //       coverageExcludes = ['**/MyApplication.class']
@@ -19,6 +20,7 @@ plugins {
     id 'org.owasp.dependencycheck'
     id 'info.solidsoft.pitest'
     id 'net.ltgt.errorprone'
+    id 'com.autonomousapps.dependency-analysis'
 }
 
 // OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
@@ -373,6 +375,32 @@ afterEvaluate {
         conventions.coverageExcludes.add('com/lantz/metrics/**')
     }
 }
+
+// Dependency Analysis (2026-12-03): `./gradlew buildHealth` reads the bytecode and reports
+// dependencies that are unused, on the wrong configuration, or used but only transitive
+// (build/reports/dependency-analysis/build-health-report.txt). `check` runs it and fails on an
+// unused dependency. Not counted as unused: Spring Boot starters and the jars Boot wires only at
+// runtime (auto-configuration, which bytecode never references), including the metrics and tracing
+// jars added above and ArchUnit's JUnit engine. A wrong configuration (say runtimeOnly would do) is
+// a warning in the report. "Declare this transitive dependency directly" is off: with Boot's
+// starters and BOM it would list most of Spring.
+dependencyAnalysis {
+    issues {
+        all {
+            onUnusedDependencies {
+                severity('fail')
+                excludeRegex('org\\.springframework\\.boot:spring-boot-starter.*',
+                             'org\\.springframework\\.boot:spring-boot-(jackson2|micrometer-tracing-opentelemetry)',
+                             'io\\.micrometer:micrometer-(registry-prometheus|tracing-bridge-otel)',
+                             'io\\.opentelemetry:opentelemetry-exporter-otlp',
+                             'com\\.tngtech\\.archunit:archunit-junit5')
+            }
+            onIncorrectConfiguration { severity('warn') }
+            onUsedTransitiveDependencies { severity('ignore') }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'buildHealth' }
 
 // ArchUnit (2026-12-03): architecture rules every app's tests check, from a test class generated
 // here (com.lantz.archrules.ArchitectureRulesTest), so the rules live in one place. The app's own
