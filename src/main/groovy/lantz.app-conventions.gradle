@@ -41,6 +41,9 @@ dependencyCheck {
     failBuildOnCVSS = 7
     outputDirectory = 'build/reports/dependency-check'
     formats = ['HTML', 'JSON']
+    // Compiler plugins (Error Prone, NullAway and their shaded Guava/protobuf) never ship: scan
+    // what runs, not what compiles it.
+    skipConfigurations = ['errorprone', 'annotationProcessor', 'testAnnotationProcessor']
     // Sonatype OSS Index needs an account now; without one every component fails the analysis.
     // Set ossindex.username / ossindex.password in ~/.gradle/gradle.properties to turn it on.
     analyzers {
