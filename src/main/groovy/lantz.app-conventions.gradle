@@ -10,8 +10,11 @@
 //       mutationExcludes = ['com.lantz.app.BuildInfoMetrics']   // PIT: classes not mutated
 //       mutationExcludedTests = ['*LiveTest', '*SlowTimingTest'] // PIT: tests not run
 //       archRulesSkipped = ['noCycles']  // ArchUnit rules not checked (see "ArchUnit" below)
+//       containerJvmFlags = ['-Xmx256m', '-XX:+ExitOnOutOfMemoryError']  // the image's JVM flags
+//       containerBaseImage = '...@sha256:...'  // another base image (see "Container image" below)
 //   }
 // Mutation testing (cluster-build#29): `./gradlew pitest`, never part of `check`.
+// Container image (cluster-build#56): `./gradlew jib` builds and pushes it, never part of `check`.
 plugins {
     id 'java'
     id 'jacoco'
@@ -21,6 +24,7 @@ plugins {
     id 'info.solidsoft.pitest'
     id 'net.ltgt.errorprone'
     id 'com.autonomousapps.dependency-analysis'
+    id 'com.google.cloud.tools.jib'
 }
 
 // OWASP dependency-check (cluster-build#8): `./gradlew dependencyCheckAnalyze`, not part of `check`
@@ -85,6 +89,12 @@ conventions.mutationExcludes.convention(['*Application', 'com.lantz.metrics.*'])
 conventions.mutationExcludedTests.convention(['*LiveTest', 'com.lantz.archrules.*'])
 conventions.mutationThreads.convention(4)
 conventions.archRulesSkipped.convention([])
+conventions.containerJvmFlags.convention(['-XX:+ExitOnOutOfMemoryError'])
+// Eclipse Temurin's Java 27 runtime on Ubuntu 26.04 (`eclipse-temurin:27-jre-resolute` as of
+// 2026-12-02), by the digest of its multi-platform index, so a rebuilt tag changes nothing here.
+// To move to a newer one: read the tag's digest on Docker Hub and replace it.
+conventions.containerBaseImage.convention(
+    'eclipse-temurin:27-jre-resolute@sha256:76868e7c0f4a3fe21d1a86c2736fc2d0cf0e486b5164a0ca05e2c7044f9bbcab')
 
 java {
     sourceCompatibility = JavaVersion.VERSION_27
@@ -253,6 +263,85 @@ plugins.withId('org.springframework.boot') {
         dependsOn appInfo
         from(appInfoDir) { into 'BOOT-INF/classes' }
     }
+}
+
+// Container image (cluster-build#56, docs/Container_Hosts_Plan.md phase 4): `./gradlew jib` builds
+// the app's image and pushes it to the ai organization's registry on Forgejo, with no Dockerfile
+// and no Docker on the machine that builds. Never part of `check`.
+//   image     synology.blantz.net:3443/ai/<project name>, for linux/amd64 and linux/arm64
+//   tags      the commit's short id and `latest`; from a work tree with uncommitted changes only
+//             `<commit>-dirty`, so `latest` is always a commit
+//   runs as   uid 1001 (the hosts' `ai`), never root
+//   holds     the app's classes and resources (the page too) and its libraries, not the boot jar;
+//             the appInfo files above, so /actuator/info reports the build as the jar's does
+//   login     forgejoMavenUser / forgejoMavenToken (~/.gradle/gradle.properties), as for Maven
+// `./gradlew jibBuildTar -Djib.from.platforms=linux/amd64` writes build/jib-image.tar instead of
+// pushing (one platform only).
+def gitOut = { String... args ->
+    providers.exec {
+        commandLine(['git', '-C', appInfoRepo.path] + args.toList())
+        ignoreExitValue = true
+    }.standardOutput.asText.map { it.trim() }
+}
+def imageCommit = gitOut('rev-parse', '--short=7', 'HEAD')
+def imageDirty = gitOut('status', '--porcelain', '--untracked-files=no').map { !it.isEmpty() }
+def imageSource = "https://synology.blantz.net:3443/ai/${appInfoName}"
+// The class with @SpringBootApplication, found in the sources: Jib 3.5.6 looks for a main class
+// with a class-file reader that doesn't know Java 27's class files and fails the build.
+def imageMainClass = providers.provider {
+    def root = file('src/main/java')
+    def found = root.directory ? fileTree(root).matching { include '**/*.java' }.files.find {
+        it.text.contains('@SpringBootApplication')
+    } : null
+    found ? root.toPath().relativize(found.toPath()).toString()
+        .replaceAll(/\.java$/, '').replace(File.separator, '.') : null
+}
+
+jib {
+    from {
+        image = conventions.containerBaseImage
+        platforms {
+            platform { architecture = 'amd64'; os = 'linux' }
+            platform { architecture = 'arm64'; os = 'linux' }
+        }
+    }
+    to {
+        // The tag is part of the name: without one Jib adds `latest` by itself.
+        image = imageCommit.zip(imageDirty) { commit, dirty ->
+            "synology.blantz.net:3443/ai/${appInfoName}:${commit ?: 'unknown'}${dirty ? '-dirty' : ''}".toString()
+        }
+        tags = imageDirty.map { dirty -> (dirty ? [] : ['latest']) as Set }
+        auth {
+            username = providers.gradleProperty('forgejoMavenUser').orElse('')
+            password = providers.gradleProperty('forgejoMavenToken').orElse('')
+        }
+    }
+    container {
+        user = '1001:1001'
+        mainClass = imageMainClass.orNull
+        jvmFlags = conventions.containerJvmFlags
+        creationTime = 'USE_CURRENT_TIMESTAMP'
+        // All six, so none of the base image's own (Ubuntu's description and version) shows through.
+        labels = imageCommit.zip(appInfoVersion) { commit, version ->
+            ['org.opencontainers.image.title'      : appInfoName,
+             'org.opencontainers.image.description': "${appInfoName}, built by Jib from ${imageSource}".toString(),
+             'org.opencontainers.image.version'    : version,
+             'org.opencontainers.image.revision'   : commit ?: 'unknown',
+             'org.opencontainers.image.created'    : java.time.Instant.now().toString(),
+             'org.opencontainers.image.source'     : imageSource]
+        }
+    }
+    extraDirectories {
+        paths {
+            path {
+                from = appInfoDir.get().asFile
+                into = '/app/resources'
+            }
+        }
+    }
+}
+tasks.matching { it.name in ['jib', 'jibBuildTar', 'jibDockerBuild'] }.configureEach {
+    dependsOn appInfo
 }
 
 // Metrics (Ai-router#1 phase C): every app with the actuator starter gets the Prometheus registry

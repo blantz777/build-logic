@@ -23,4 +23,6 @@ dependencies {
     implementation 'net.ltgt.gradle:gradle-errorprone-plugin:5.2.0'
     // Dependency Analysis (2026-12-03): unused, misdeclared and transitively used dependencies.
     implementation 'com.autonomousapps:dependency-analysis-gradle-plugin:3.21.0'
+    // Jib (cluster-build#56 phase 4): a container image per app, built and pushed without Docker.
+    implementation 'com.google.cloud.tools:jib-gradle-plugin:3.5.6'
 }

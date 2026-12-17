@@ -17,4 +17,8 @@ abstract class AppConventionsExtension {
     abstract Property<Integer> getMutationThreads()
     /** ArchUnit rules (field names of the generated ArchitectureRulesTest) this app doesn't check (default none). */
     abstract ListProperty<String> getArchRulesSkipped()
+    /** JVM flags of the app's container image, e.g. '-Xmx256m' (default: '-XX:+ExitOnOutOfMemoryError' alone). */
+    abstract ListProperty<String> getContainerJvmFlags()
+    /** The image the app's image is built on, pinned by digest (default: the Java 27 runtime). */
+    abstract Property<String> getContainerBaseImage()
 }
