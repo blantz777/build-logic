@@ -25,6 +25,22 @@ node {
     npmWorkDir = file("${gradle.gradleUserHomeDir}/npm")
 }
 
+// The downloaded Node is one folder shared by every repo and CI copy (workDir above), and
+// nodeSetup clears it before unpacking. After any change to build-logic every app's nodeSetup is
+// out of date at once; in one parallel build of all the apps they then cleared the folder under
+// each other and under npm ("A problem occurred starting process .../bin/node", exit value 137;
+// 2026-12-03 and 2026-12-17). So an install that is already whole is left alone, whatever Gradle
+// thinks changed. A new nodeVersion is a new folder: build one app alone first to unpack it.
+def nodeHome = new File(gradle.gradleUserHomeDir, "nodejs/node-v${nodeVersion}-${
+    System.getProperty('os.name').toLowerCase().contains('mac') ? 'darwin' : 'linux'}-${
+    System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x64'}")
+tasks.named('nodeSetup') {
+    onlyIf('the shared Node install is missing or incomplete') {
+        !(new File(nodeHome, 'bin/node').canExecute()
+            && new File(nodeHome, 'lib/node_modules/npm/bin/npm-cli.js').file)
+    }
+}
+
 tasks.named('npmInstall') {
     description = 'Installs the frontend dependencies (npm ci with the pinned Node)'
     onlyIf { !skipFrontend }

@@ -35,6 +35,13 @@ the Gradle Node plugin (`com.github.node-gradle.node` 7.1.0) downloads Node 26.1
 that started the Gradle daemon (2026-11-15: a daemon started without nvm's PATH failed every npm
 task). `-PskipFrontend` skips all three. To change Node, edit `nodeVersion` in the plugin.
 
+`nodeSetup` is skipped whenever that shared install is already whole (`bin/node` runs and npm's
+`npm-cli.js` is there). The folder is one copy for every repo and CI's copies, and `nodeSetup` clears
+it before unpacking; after any change to build-logic every app's `nodeSetup` is out of date at
+once, and in one parallel build of all the apps they cleared it under each other and under npm
+("A problem occurred starting process …/bin/node", exit value 137; 2026-12-03 and 2026-12-17).
+After changing `nodeVersion`, build one app alone first, so the new folder is unpacked once.
+
 ## Using it
 
 ```groovy
