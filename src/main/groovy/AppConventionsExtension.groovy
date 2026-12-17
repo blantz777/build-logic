@@ -21,4 +21,6 @@ abstract class AppConventionsExtension {
     abstract ListProperty<String> getContainerJvmFlags()
     /** The image the app's image is built on, pinned by digest (default: the Java 27 runtime). */
     abstract Property<String> getContainerBaseImage()
+    /** The image's CPU architectures (default: 'amd64' and 'arm64'); an app on a base image built for one names it. */
+    abstract ListProperty<String> getContainerPlatforms()
 }

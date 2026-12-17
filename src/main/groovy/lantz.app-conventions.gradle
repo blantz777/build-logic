@@ -12,6 +12,7 @@
 //       archRulesSkipped = ['noCycles']  // ArchUnit rules not checked (see "ArchUnit" below)
 //       containerJvmFlags = ['-Xmx256m', '-XX:+ExitOnOutOfMemoryError']  // the image's JVM flags
 //       containerBaseImage = '...@sha256:...'  // another base image (see "Container image" below)
+//       containerPlatforms = ['amd64']  // when the base image exists for one architecture only
 //   }
 // Mutation testing (cluster-build#29): `./gradlew pitest`, never part of `check`.
 // Container image (cluster-build#56): `./gradlew jib` builds and pushes it, never part of `check`.
@@ -90,6 +91,7 @@ conventions.mutationExcludedTests.convention(['*LiveTest', 'com.lantz.archrules.
 conventions.mutationThreads.convention(4)
 conventions.archRulesSkipped.convention([])
 conventions.containerJvmFlags.convention(['-XX:+ExitOnOutOfMemoryError'])
+conventions.containerPlatforms.convention(['amd64', 'arm64'])
 // Eclipse Temurin's Java 27 runtime on Ubuntu 26.04 (`eclipse-temurin:27-jre-resolute` as of
 // 2026-12-02), by the digest of its multi-platform index, so a rebuilt tag changes nothing here.
 // To move to a newer one: read the tag's digest on Docker Hub and replace it.
@@ -269,6 +271,7 @@ plugins.withId('org.springframework.boot') {
 // the app's image and pushes it to the ai organization's registry on Forgejo, with no Dockerfile
 // and no Docker on the machine that builds. Never part of `check`.
 //   image     synology.blantz.net:3443/ai/<project name>, for linux/amd64 and linux/arm64
+//             (containerPlatforms)
 //   tags      the commit's short id and `latest`; from a work tree with uncommitted changes only
 //             `<commit>-dirty`, so `latest` is always a commit
 //   runs as   uid 1001 (the hosts' `ai`), never root
@@ -297,12 +300,20 @@ def imageMainClass = providers.provider {
         .replaceAll(/\.java$/, '').replace(File.separator, '.') : null
 }
 
+def imageRegistry = 'synology.blantz.net:3443/'
+def imageLogin = { String name -> providers.gradleProperty(name).orElse('') }
+
 jib {
     from {
         image = conventions.containerBaseImage
-        platforms {
-            platform { architecture = 'amd64'; os = 'linux' }
-            platform { architecture = 'arm64'; os = 'linux' }
+        // A base image of our own (ai/java-media) is private like the rest of the registry.
+        auth {
+            username = conventions.containerBaseImage.zip(imageLogin('forgejoMavenUser')) { base, v ->
+                base.startsWith(imageRegistry) ? v : ''
+            }
+            password = conventions.containerBaseImage.zip(imageLogin('forgejoMavenToken')) { base, v ->
+                base.startsWith(imageRegistry) ? v : ''
+            }
         }
     }
     to {
@@ -342,6 +353,13 @@ jib {
 }
 tasks.matching { it.name in ['jib', 'jibBuildTar', 'jibDockerBuild'] }.configureEach {
     dependsOn appInfo
+}
+afterEvaluate {
+    jib.from.platforms {
+        conventions.containerPlatforms.get().each { arch ->
+            platform { architecture = arch; os = 'linux' }
+        }
+    }
 }
 
 // Metrics (Ai-router#1 phase C): every app with the actuator starter gets the Prometheus registry
