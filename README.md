@@ -113,3 +113,7 @@ A change here affects every app, so check them all through the umbrella build:
 ```bash
 cd ~/git/ai/cluster-build && ./gradlew checkAll
 ```
+
+## Licence
+
+This project is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
