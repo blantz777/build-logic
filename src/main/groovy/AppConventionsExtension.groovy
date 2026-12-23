@@ -1,7 +1,7 @@
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 
-/** Per-app knobs for the lantz.app-conventions plugin. */
+/** Per-app knobs for the net.blantz.app-conventions plugin. */
 abstract class AppConventionsExtension {
     /** Whether `check` enforces the coverage gate (default true). */
     abstract Property<Boolean> getCoverageGate()

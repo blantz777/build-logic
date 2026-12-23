@@ -2,7 +2,7 @@
 // build/frontend/static, packed into the jar and served at "/". Node and npm are downloaded by the
 // Gradle Node plugin (a pinned version, cached under ~/.gradle), so a build never depends on nvm,
 // PATH or which shell started the Gradle daemon. -PskipFrontend builds the jar without it (API only).
-//   plugins { id 'lantz.frontend-conventions' }
+//   plugins { id 'net.blantz.frontend-conventions' }
 import com.github.gradle.node.npm.task.NpmTask
 
 plugins {

@@ -1,6 +1,6 @@
 # build-logic
 
-Gradle convention plugin `lantz.app-conventions`, shared by the cluster's applications: Ai-router,
+Gradle convention plugin `net.blantz.app-conventions`, shared by the cluster's applications: Ai-router,
 git-agent, mcpsample, ingest-watcher, Spock and mealie-helper. It is a Gradle *included build*, not
 a published artifact: each app pulls it in from its `settings.gradle`.
 
@@ -15,7 +15,7 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | Version overrides | For the apps' Spring Boot 4.2.0 (every app since 2026-11-21; the Boot 3.5 pins are gone): `tomcat.version` 11.0.29 over Boot's 11.0.27 (the 2026-11-13 Tomcat 11.0.29 security fixes, cluster-build#8; dependency-check doesn't flag 11.0.27 yet, so drop it only once Boot manages 11.0.29+); nothing else — Boot 4.2 already manages Jackson 2 2.21.8 (`jackson-2-bom`, equal to the libraries' `jacksonVersion`) and Log4j 2.26.1. |
 | Formatting | Spotless with google-java-format and `removeUnusedImports`; `compileJava` depends on `spotlessApply`, so sources are formatted on every build |
 | Error Prone | Error Prone 2.53.0 (`net.ltgt.errorprone` 5.2.0) on every compile, main and test. Errors: its default error checks plus `DefaultCharset`, `StringCaseLocaleUsage`, `JavaTimeDefaultTimeZone`, `FutureReturnValueIgnored` (write `var _ = executor.schedule…(…)` for fire-and-forget), `EmptyCatch`, `UnusedVariable`, `DirectInvocationOnMock`, `IdentityHashMapUsage`; `StringConcatToTextBlock` is off. NullAway 0.14.4 (JSpecify 1.0.1 annotations) is an error on `net.blantz` main code (since 2026-12-04; mark legitimate nulls `@Nullable`) and is off in tests. The libraries carry the same block in their own build files |
-| PMD | 7.29.0 with the shared ruleset `src/main/resources/lantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
+| PMD | 7.29.0 with the shared ruleset `src/main/resources/blantz-pmd-ruleset.xml` (bundled into the plugin); `pmdMain` runs after `test`, `pmdTest` is off |
 | Tests | JUnit Platform; `test` is finalized by `jacocoTestReport` (XML + HTML) |
 | Coverage | `jacocoTestCoverageVerification` with LINE and BRANCH covered ratio ≥ `coverageMinimum`, wired into `check` while `coverageGate` is on |
 | Mutation testing | PIT 1.30.2 (`info.solidsoft.pitest` 1.19.0, JUnit plugin 1.2.3, `STRONGER` mutators) on `net.blantz.*`: `./gradlew pitest` writes `build/reports/pitest` (`mutations.xml`, `index.html`). Never part of `check`; cluster-build#29's weekly job runs it. PIT's JVMs get the test task's `-D`/`--` flags (without ByteBuddy's experimental flag, Mockito fails on Java 27 under PIT only). Not mutated: `*Application`, the generated `net.blantz.metrics.*`, Lombok's `@Generated` members; not run: `*LiveTest`. Every run is full: PIT 1.30 moved incremental history to ArcMutate's commercial plugin. 2026-11-29 on defiant: mealie-helper 41 s, ingest-watcher 9 min, Ai-router 19 min |
@@ -26,9 +26,9 @@ deliberately do **not** use it, so each one still builds from a lone clone.
 | Metrics | An app with `spring-boot-starter-actuator` also gets `micrometer-registry-prometheus` and a generated auto-configuration (`net.blantz.metrics.BuildInfoMetrics`, and since phase G `ActuatorSpans`, which keeps /actuator requests out of the exported traces; both kept out of coverage and PMD) reporting `app_build_info{commit, dirty, built} = 1` from the files above. The app lists `prometheus` in `management.endpoints.web.exposure.include`; Prometheus on mini3 adds the `application` and `host` labels (cluster-build `ops/monitoring`, Ai-router#1) |
 | Traces | The same apps get Micrometer Tracing on OpenTelemetry with the OTLP exporter (`spring-boot-micrometer-tracing-opentelemetry`, `micrometer-tracing-bridge-otel`, `opentelemetry-exporter-otlp`; not Boot's OpenTelemetry starter, whose OTLP metrics registry would push to localhost). Spans go to Tempo on the Synology only where `management.opentelemetry.tracing.export.otlp.endpoint` is set: cluster-build's `config/cluster.properties` sets it and the sampling rate for every app that imports it. Log lines carry `[traceId-spanId]` (Ai-router#1 phase G) |
 
-## lantz.frontend-conventions
+## net.blantz.frontend-conventions
 
-For an app with a React `frontend/` (Spock, mealie-helper; applied next to `lantz.app-conventions`):
+For an app with a React `frontend/` (Spock, mealie-helper; applied next to `net.blantz.app-conventions`):
 the Gradle Node plugin (`com.github.node-gradle.node` 7.1.0) downloads Node 26.13.1 once into
 `~/.gradle/nodejs`, and `npmInstall` (`npm ci`), `npmTest` (part of `check`) and `npmBuild` (into
 `build/frontend/static`, packed into the jar) run with it. No build depends on nvm, PATH or the shell
@@ -54,7 +54,7 @@ pluginManagement {
 plugins {
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'lantz.app-conventions'
+    id 'net.blantz.app-conventions'
 }
 
 appConventions {
@@ -101,9 +101,9 @@ The coverage class directories are resolved lazily, when the JaCoCo tasks run, s
 
 | Path | What it is |
 |---|---|
-| `src/main/groovy/lantz.app-conventions.gradle` | The precompiled script plugin |
+| `src/main/groovy/net.blantz.app-conventions.gradle` | The precompiled script plugin |
 | `src/main/groovy/AppConventionsExtension.groovy` | The `appConventions { }` extension: `coverageGate`, `coverageMinimum`, `coverageExcludes`, `mutationExcludes`, `mutationExcludedTests`, `mutationThreads` |
-| `src/main/resources/lantz-pmd-ruleset.xml` | The PMD ruleset every app is checked against |
+| `src/main/resources/blantz-pmd-ruleset.xml` | The PMD ruleset every app is checked against |
 | `build.gradle` | `groovy-gradle-plugin`; depends on the Spotless Gradle plugin (8.10.4) |
 
 ## Changing it
