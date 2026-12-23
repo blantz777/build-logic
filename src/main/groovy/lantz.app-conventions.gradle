@@ -397,7 +397,7 @@ def metricsTask = tasks.register('lantzMetricsSources') {
     outputs.dir(metricsSrc)
     outputs.dir(metricsRes)
     doLast {
-        project.delete(metricsSrc, metricsRes)
+        [metricsSrc, metricsRes].each { it.get().asFile.deleteDir() }
         def src = new File(metricsSrc.get().asFile, 'net/blantz/metrics/BuildInfoMetrics.java')
         src.parentFile.mkdirs()
         src.text = '''\
@@ -554,7 +554,7 @@ def archTask = tasks.register('lantzArchRulesSources') {
     outputs.dir(archSrc)
     outputs.dir(archRes)
     doLast {
-        project.delete(archSrc, archRes)
+        [archSrc, archRes].each { it.get().asFile.deleteDir() }
         def rules = [
             noCycles: 'slices().matching("net.blantz.(*).(*)..").namingSlices("$2").should().beFreeOfCycles()'
                 + '.allowEmptyShould(true)',
