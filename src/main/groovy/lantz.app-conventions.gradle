@@ -7,7 +7,7 @@
 //   appConventions {
 //       coverageExcludes = ['**/MyApplication.class']
 //       coverageGate = false          // opt out of the gate (report still produced)
-//       mutationExcludes = ['com.lantz.app.BuildInfoMetrics']   // PIT: classes not mutated
+//       mutationExcludes = ['net.blantz.app.BuildInfoMetrics']   // PIT: classes not mutated
 //       mutationExcludedTests = ['*LiveTest', '*SlowTimingTest'] // PIT: tests not run
 //       archRulesSkipped = ['noCycles']  // ArchUnit rules not checked (see "ArchUnit" below)
 //       containerJvmFlags = ['-Xmx256m', '-XX:+ExitOnOutOfMemoryError']  // the image's JVM flags
@@ -85,9 +85,9 @@ def conventions = extensions.create('appConventions', AppConventionsExtension)
 conventions.coverageGate.convention(true)
 conventions.coverageMinimum.convention(0.95)
 conventions.coverageExcludes.convention([])
-// The generated com.lantz.metrics classes (BuildInfoMetrics, ActuatorSpans) are this plugin's, not the app's.
-conventions.mutationExcludes.convention(['*Application', 'com.lantz.metrics.*'])
-conventions.mutationExcludedTests.convention(['*LiveTest', 'com.lantz.archrules.*'])
+// The generated net.blantz.metrics classes (BuildInfoMetrics, ActuatorSpans) are this plugin's, not the app's.
+conventions.mutationExcludes.convention(['*Application', 'net.blantz.metrics.*'])
+conventions.mutationExcludedTests.convention(['*LiveTest', 'net.blantz.archrules.*'])
 conventions.mutationThreads.convention(4)
 conventions.archRulesSkipped.convention([])
 conventions.containerJvmFlags.convention(['-XX:+ExitOnOutOfMemoryError'])
@@ -127,7 +127,7 @@ tasks.withType(JavaCompile).configureEach {
             disable('NullAway')
         } else {
             error('NullAway')
-            option('NullAway:AnnotatedPackages', 'com.lantz')
+            option('NullAway:AnnotatedPackages', 'net.blantz')
         }
     }
 }
@@ -213,10 +213,10 @@ tasks.named('check') {
     dependsOn conventions.coverageGate.map { it ? ['jacocoTestCoverageVerification'] : [] }
 }
 
-// The com.lantz libraries, when an app is built on its own (cluster-build substitutes source).
+// The net.blantz libraries, when an app is built on its own (cluster-build substitutes source).
 repositories {
     maven {
-        // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+        // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
         // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
         name = 'forgejo'
         url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -225,11 +225,11 @@ repositories {
             username = providers.gradleProperty('forgejoMavenUser').orNull
             password = providers.gradleProperty('forgejoMavenToken').orNull
         }
-        content { includeGroup 'com.lantz' }
+        content { includeGroup 'net.blantz' }
     }
 }
 
-// com.lantz:* are snapshots: check the registry on every build instead of caching for 24 h.
+// net.blantz:* are snapshots: check the registry on every build instead of caching for 24 h.
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
@@ -383,7 +383,7 @@ afterEvaluate {
 // Metrics (Ai-router#1 phase C): every app with the actuator starter gets the Prometheus registry
 // and app_build_info{commit, dirty, built} = 1, read from the git.properties and
 // build-info.properties above, so a dashboard shows which build runs where. The gauge is a small
-// auto-configuration generated here (no shared library: the apps share no com.lantz dependency),
+// auto-configuration generated here (no shared library: the apps share no net.blantz dependency),
 // kept out of coverage and PMD. The application and host labels come from Prometheus's scrape
 // config (cluster-build ops/monitoring), not from the apps. Each app still lists `prometheus` in
 // management.endpoints.web.exposure.include.
@@ -391,13 +391,17 @@ def metricsSrc = layout.buildDirectory.dir('generated/sources/lantz-metrics/java
 def metricsRes = layout.buildDirectory.dir('generated/resources/lantz-metrics')
 def metricsTask = tasks.register('lantzMetricsSources') {
     description = 'Writes the app_build_info and actuator-span auto-configurations (Ai-router#1)'
+    // The package is an input, and the folders are emptied first: when the package changes, the
+    // classes are written again and the ones under the old package do not stay beside them.
+    inputs.property('packageRoot', 'net.blantz')
     outputs.dir(metricsSrc)
     outputs.dir(metricsRes)
     doLast {
-        def src = new File(metricsSrc.get().asFile, 'com/lantz/metrics/BuildInfoMetrics.java')
+        project.delete(metricsSrc, metricsRes)
+        def src = new File(metricsSrc.get().asFile, 'net/blantz/metrics/BuildInfoMetrics.java')
         src.parentFile.mkdirs()
         src.text = '''\
-package com.lantz.metrics;
+package net.blantz.metrics;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.binder.MeterBinder;
@@ -443,8 +447,8 @@ public class BuildInfoMetrics {
   }
 }
 '''
-        new File(metricsSrc.get().asFile, 'com/lantz/metrics/ActuatorSpans.java').text = '''\
-package com.lantz.metrics;
+        new File(metricsSrc.get().asFile, 'net/blantz/metrics/ActuatorSpans.java').text = '''\
+package net.blantz.metrics;
 
 import io.micrometer.tracing.exporter.SpanExportingPredicate;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -478,7 +482,7 @@ public class ActuatorSpans {
         def imports = new File(metricsRes.get().asFile,
             'META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports')
         imports.parentFile.mkdirs()
-        imports.text = 'com.lantz.metrics.BuildInfoMetrics\ncom.lantz.metrics.ActuatorSpans\n'
+        imports.text = 'net.blantz.metrics.BuildInfoMetrics\nnet.blantz.metrics.ActuatorSpans\n'
     }
 }
 afterEvaluate {
@@ -499,8 +503,8 @@ afterEvaluate {
         dependencies.add('implementation', 'io.opentelemetry:opentelemetry-exporter-otlp')
         sourceSets.main.java.srcDir(metricsTask.map { metricsSrc.get() })
         sourceSets.main.resources.srcDir(metricsTask.map { metricsRes.get() })
-        tasks.named('pmdMain') { exclude 'com/lantz/metrics/**' }
-        conventions.coverageExcludes.add('com/lantz/metrics/**')
+        tasks.named('pmdMain') { exclude 'net/blantz/metrics/**' }
+        conventions.coverageExcludes.add('net/blantz/metrics/**')
     }
 }
 
@@ -531,7 +535,7 @@ dependencyAnalysis {
 tasks.named('check') { dependsOn 'buildHealth' }
 
 // ArchUnit (2026-12-03): architecture rules every app's tests check, from a test class generated
-// here (com.lantz.archrules.ArchitectureRulesTest), so the rules live in one place. The app's own
+// here (net.blantz.archrules.ArchitectureRulesTest), so the rules live in one place. The app's own
 // main classes only (not tests, not the libraries' jars). No package cycles inside the app (between
 // its second-level packages), no field injection (@Autowired/@Value fields), no java.util.logging or
 // Joda-Time, no System.out/err, and no direct System.getenv (settings and secrets come from Spring
@@ -543,14 +547,16 @@ def archSrc = layout.buildDirectory.dir('generated/sources/lantz-archunit/java')
 def archRes = layout.buildDirectory.dir('generated/resources/lantz-archunit')
 def archStore = file('src/test/resources/archunit_store')
 def archTask = tasks.register('lantzArchRulesSources') {
-    description = 'Writes the shared ArchUnit rules test (com.lantz.archrules.ArchitectureRulesTest)'
+    description = 'Writes the shared ArchUnit rules test (net.blantz.archrules.ArchitectureRulesTest)'
     def skipped = conventions.archRulesSkipped
     inputs.property('skipped', skipped)
+    inputs.property('packageRoot', 'net.blantz')
     outputs.dir(archSrc)
     outputs.dir(archRes)
     doLast {
+        project.delete(archSrc, archRes)
         def rules = [
-            noCycles: 'slices().matching("com.lantz.(*).(*)..").namingSlices("$2").should().beFreeOfCycles()'
+            noCycles: 'slices().matching("net.blantz.(*).(*)..").namingSlices("$2").should().beFreeOfCycles()'
                 + '.allowEmptyShould(true)',
             noFieldInjection: 'GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION',
             noJavaUtilLogging: 'GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING',
@@ -563,10 +569,10 @@ def archTask = tasks.register('lantzArchRulesSources') {
         def fields = rules.findAll { k, v -> !(k in skipped.get()) }.collect { k, v ->
             "  @ArchTest\n  static final ArchRule ${k} =\n      FreezingArchRule.freeze(${v});\n"
         }.join('\n')
-        def src = new File(archSrc.get().asFile, 'com/lantz/archrules/ArchitectureRulesTest.java')
+        def src = new File(archSrc.get().asFile, 'net/blantz/archrules/ArchitectureRulesTest.java')
         src.parentFile.mkdirs()
         src.text = """\
-package com.lantz.archrules;
+package net.blantz.archrules;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -580,7 +586,7 @@ import com.tngtech.archunit.library.freeze.FreezingArchRule;
 
 /** Generated by build-logic's app conventions (ArchUnit); edit the rules there, not here. */
 @AnalyzeClasses(
-    packages = "com.lantz",
+    packages = "net.blantz",
     importOptions = {ImportOption.DoNotIncludeTests.class, ImportOption.DoNotIncludeJars.class})
 class ArchitectureRulesTest {
 ${fields}}
@@ -618,7 +624,7 @@ sourceSets.test.resources.srcDir(archTask.map { archRes.get() })
 pitest {
     pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
-    targetClasses = ['com.lantz.*']
+    targetClasses = ['net.blantz.*']
     excludedClasses = conventions.mutationExcludes
     excludedTestClasses = conventions.mutationExcludedTests
     threads = conventions.mutationThreads
